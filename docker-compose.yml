@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: theses
+      POSTGRES_USER: theses
+      POSTGRES_PASSWORD: theses
+    volumes:
+      - donnees:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U theses -d theses"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/theses
+      DB_USER: theses
+      DB_PASSWORD: theses
+      # Valeurs de démonstration : à remplacer pour un vrai déploiement.
+      JWT_SECRET: demo-secret-demo-secret-demo-secret-0123456789
+      SPRING_PROFILES_ACTIVE: demo
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  donnees:
